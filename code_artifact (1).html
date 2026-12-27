@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>امتحان تفاعلي — مراجعة الإدارة المالية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #0f4c81;
+      --primary-dark: #093256;
+      --accent: #0ea5e9;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success-bg: #ecfdf5;
+      --success-border: #10b981;
+      --success-text: #065f46;
+      --error-bg: #fef2f2;
+      --error-border: #ef4444;
+      --error-text: #991b1b;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      min-height: 100vh;
+    }
+
+    /* شاشة البداية */
+    .start-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: linear-gradient(135deg, #093256 0%, #0f4c81 55%, #0284c7 100%);
+    }
+
+    .start-card {
+      background: var(--card);
+      border-radius: 24px;
+      max-width: 820px;
+      width: 100%;
+      padding: 36px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+
+    .start-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 6px 16px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .start-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.6rem, 3.2vw, 2.3rem);
+      color: var(--primary-dark);
+      font-weight: 800;
+    }
+
+    .start-card p.lead {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .mode-card {
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 18px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-card:hover {
+      border-color: var(--primary);
+      background: #f0f9ff;
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(15, 76, 129, 0.12);
+    }
+
+    .mode-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.5rem;
+      background: #e0f2fe;
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .mode-card.all-mode .mode-icon {
+      background: #dcfce7;
+      color: #065f46;
+    }
+
+    .mode-card h3 {
+      margin: 4px 0 0;
+      font-size: 1.15rem;
+      color: var(--primary-dark);
+      font-weight: 800;
+    }
+
+    .mode-card .mode-count {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .mode-btn-cta {
+      margin-top: 8px;
+      background: var(--primary);
+      color: #fff;
+      padding: 7px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      width: 100%;
+    }
+
+    .mode-card.all-mode .mode-btn-cta {
+      background: #0d9488;
+    }
+
+    .start-features {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* الهيدر أثناء الامتحان */
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 20px;
+      box-shadow: 0 6px 24px rgba(15, 76, 129, 0.18);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(1.2rem, 2.5vw, 1.7rem);
+      font-weight: 800;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: #dbeafe;
+      font-size: 0.9rem;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .progress-wrap {
+      background: rgba(255, 255, 255, 0.2);
+      height: 9px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #38bdf8;
+      transition: width 0.3s ease;
+    }
+
+    main {
+      max-width: 980px;
+      margin: 22px auto 60px;
+      padding: 0 16px;
+    }
+
+    .toolbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      font-family: 'Cairo', sans-serif;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      background: #0d9488;
+      color: #fff;
+      border-color: #0d9488;
+    }
+
+    .btn-primary:hover {
+      background: #0f766e;
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: var(--primary-dark);
+      border-color: #cbd5e1;
+    }
+
+    .btn-danger-outline {
+      color: var(--error-text);
+      border-color: #fca5a5;
+      background: #fff5f5;
+    }
+
+    .summary-card {
+      display: none;
+      background: var(--card);
+      border: 2px solid var(--primary);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 24px rgba(15, 76, 129, 0.08);
+    }
+
+    .summary-card.show { display: block; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .summary-box {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .summary-box .num {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .summary-box.good .num { color: var(--success-text); }
+    .summary-box.bad .num { color: var(--error-text); }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 26px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: var(--primary-dark);
+    }
+
+    .question-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .q-header {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+
+    .q-num {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      min-width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .q-text {
+      font-weight: 700;
+      font-size: 1.03rem;
+      margin: 0;
+    }
+
+    .q-badge {
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 700;
+      margin-right: auto;
+      white-space: nowrap;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .option-btn {
+      font-family: 'Cairo', sans-serif;
+      text-align: right;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #f0f9ff;
+    }
+
+    .option-btn.correct {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+      font-weight: 700;
+    }
+
+    .option-btn.wrong {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error-text);
+    }
+
+    .explanation {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #f1f5f9;
+      border-right: 4px solid var(--primary);
+      font-size: 0.93rem;
+      display: none;
+    }
+
+    .explanation.show { display: block; }
+    .explanation strong { color: var(--primary-dark); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 600px) {
+      .start-card { padding: 26px 18px; }
+      .options { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة البداية لاختيار وضع الامتحان -->
+  <section id="startScreen" class="start-screen">
+    <div class="start-card">
+      <span class="start-badge">مراجعة شاملة — مادة الإدارة المالية</span>
+      <h1>اختر نظام الامتحان</h1>
+      <p class="lead">يمكنك اختبار نفسك في أسئلة الصواب والخطأ فقط، أو الاختيار من متعدد فقط، أو الاثنين معاً مع تصحيح فوري وشرح مختصر.</p>
+
+      <div class="mode-grid">
+        <div class="mode-card" onclick="startExam('tf')">
+          <div class="mode-icon">✓✗</div>
+          <h3>صح وخطأ فقط</h3>
+          <div class="mode-count">30 سؤالاً</div>
+          <div class="mode-btn-cta">ابدأ صح وخطأ</div>
+        </div>
+
+        <div class="mode-card" onclick="startExam('mcq')">
+          <div class="mode-icon">أ ب</div>
+          <h3>اختيار من متعدد فقط</h3>
+          <div class="mode-count">30 سؤالاً</div>
+          <div class="mode-btn-cta">ابدأ الاختيار من متعدد</div>
+        </div>
+
+        <div class="mode-card all-mode" onclick="startExam('all')">
+          <div class="mode-icon">★</div>
+          <h3>الامتحان الشامل</h3>
+          <div class="mode-count">60 سؤالاً (الاثنين معاً)</div>
+          <div class="mode-btn-cta">ابدأ الامتحان الشامل</div>
+        </div>
+      </div>
+
+      <div class="start-features">
+        <span>⏱ مؤقت زمني مباشر</span>
+        <span>•</span>
+        <span>📊 شريط تقدم وتقرير نهائي</span>
+        <span>•</span>
+        <span>💡 شرح مختصر لكل سؤال</span>
+        <span>•</span>
+        <span>🔍 فلتر للأخطاء والصحيحة</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- واجهة الامتحان -->
+  <div id="examApp" class="hidden">
+    <header>
+      <div class="header-inner">
+        <div class="header-top">
+          <div>
+            <h1 id="examTitle">امتحان تفاعلي — مراجعة الإدارة المالية</h1>
+            <p class="subtitle" id="examSubtitle">اختر الإجابة الصحيحة للحصول على تصحيح فوري وشرح مختصر</p>
+          </div>
+          <div class="stats-bar">
+            <span class="pill" id="scorePill">الدرجة: 0 / 60</span>
+            <span class="pill" id="answeredPill">المُجاب: 0 / 60</span>
+            <span class="pill" id="timerPill">الوقت: 00:00</span>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="toolbar">
+        <div class="tabs">
+          <button class="btn active" data-filter="all">الكل</button>
+          <button class="btn" data-filter="correct">الصحيحة فقط</button>
+          <button class="btn" data-filter="wrong">الأخطاء فقط</button>
+        </div>
+        <div class="tabs">
+          <button class="btn btn-secondary" id="changeModeBtn">تغيير القسم</button>
+          <button class="btn" id="toggleAllExplanations">إظهار / إخفاء الشرح</button>
+          <button class="btn btn-primary" id="finishExamBtn">إنهاء وعرض التقرير</button>
+          <button class="btn btn-danger-outline" id="resetExamBtn">إعادة الامتحان</button>
+        </div>
+      </div>
+
+      <section class="summary-card" id="summaryCard">
+        <h2 style="margin:0;color:var(--primary-dark)">تقرير الأداء النهائي</h2>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <div class="num" id="sumTotal">0 / 0</div>
+            <div>الدرجة الكلية</div>
+          </div>
+          <div class="summary-box">
+            <div class="num" id="sumPercent">0%</div>
+            <div>النسبة المئوية</div>
+          </div>
+          <div class="summary-box good">
+            <div class="num" id="sumCorrect">0</div>
+            <div>إجابات صحيحة</div>
+          </div>
+          <div class="summary-box bad">
+            <div class="num" id="sumWrong">0</div>
+            <div>إجابات خاطئة</div>
+          </div>
+          <div class="summary-box">
+            <div class="num" id="sumTime">00:00</div>
+            <div>الوقت المستغرق</div>
+          </div>
+        </div>
+      </section>
+
+      <div id="questionsContainer"></div>
+    </main>
+  </div>
+
+  <script>
+    const tfQuestions = [
+      { id: 1, q: "الإدارة المالية تقتصر على تسجيل العمليات المحاسبية اليومية فقط.", ans: false, exp: "خطأ؛ تسجيل العمليات اليومية هو دور المحاسبة المالية، بينما الإدارة المالية تركز على التخطيط والتمويل والاستثمار وإدارة المخاطر." },
+      { id: 2, q: "الهدف الأساسي للإدارة المالية الحديثة هو تعظيم قيمة المنشأة على المدى الطويل.", ans: true, exp: "صحيح؛ تعظيم قيمة المنشأة (وثروة المساهمين) هو المعيار الأشمل الذي يوازن بين العائد والمخاطر." },
+      { id: 3, q: "السيولة والربحية هدفان متكاملان دائماً ولا يحدث بينهما أي تعارض مطلقاً.", ans: false, exp: "خطأ؛ يوجد تعارض شائع بينهما، فزيادة النقدية تعزز السيولة لكنها قد تقلل الربحية لعدم استثمارها." },
+      { id: 4, q: "القيمة الزمنية للنقود تعني أن قيمة الجنيه اليوم أكبر من قيمته غداً.", ans: true, exp: "صحيح؛ لأن الجنيه اليوم يمكن استثماره لتحقيق عائد، كما يتأثر بالتضخم." },
+      { id: 5, q: "القرارات الاستثمارية والتمويلية من أبرز مهام الإدارة المالية.", ans: true, exp: "صحيح؛ إلى جانب قرارات توزيع الأرباح وإدارة رأس المال العامل." },
+      { id: 6, q: "البيئة الداخلية للإدارة المالية تشمل الهيكل التنظيمي والسياسات الداخلية للشركة.", ans: true, exp: "صحيح؛ فهي عوامل داخل نطاق سيطرة الإدارة وقراراتها." },
+      { id: 7, q: "التغيرات في أسعار الفائدة والتضخم تُعد من العوامل الداخلية داخل الشركة.", ans: false, exp: "خطأ؛ أسعار الفائدة والتضخم من العوامل الاقتصادية الخارجية (البيئة الكلية)." },
+      { id: 8, q: "العلاقة بين الإدارة المالية وباقي الإدارات علاقة تكاملية وليست منعزلة.", ans: true, exp: "صحيح؛ فكل قرار تشغيلي أو تسويقي أو إنتاجي له أثر مالي والعكس." },
+      { id: 9, q: "التحليل المالي يعتمد على القوائم المالية لفهم الوضع المالي وتقييم الأداء.", ans: true, exp: "صحيح؛ يستند إلى الميزانية العمومية وقائمة الدخل والتدفقات النقدية." },
+      { id: 10, q: "التحليل الأفقي يقارن بنود القوائم المالية عبر فترات زمنية مختلفة.", ans: true, exp: "صحيح؛ يبرز الاتجاهات والنمو أو التراجع عبر السنوات." },
+      { id: 11, q: "التحليل الرأسي يركز على مقارنة كل بند مالي مع الإجمالي في نفس الفترة.", ans: true, exp: "صحيح؛ يحوّل البنود إلى نسب مئوية من إجمالي المجموعة (مثل إجمالي الأصول أو المبيعات)." },
+      { id: 12, q: "من حدود التحليل المالي أنه يعتمد على بيانات تاريخية وقد يتأثر باختلاف السياسات المحاسبية.", ans: true, exp: "صحيح؛ البيانات التاريخية لا تضمن المستقبل، وتختلف طرق القياس بين الشركات." },
+      { id: 13, q: "القرارات الاستثمارية ترتبط عادةً بأفق زمني طويل الأجل وتهدف لتعظيم ثروة المساهمين.", ans: true, exp: "صحيح؛ مثل شراء الآلات أو التوسع في خطوط الإنتاج." },
+      { id: 14, q: "فترة الاسترداد تأخذ في الاعتبار القيمة الزمنية للنقود وتخصم التدفقات النقدية.", ans: false, exp: "خطأ؛ فترة الاسترداد التقليدية لا تخصم التدفقات النقدية ولا تراعي القيمة الزمنية للنقود." },
+      { id: 15, q: "صافي القيمة الحالية الموجب يدل على أن المشروع الاستثماري مجدٍ مالياً.", ans: true, exp: "صحيح؛ لأنه يعني أن القيمة الحالية للتدفقات الداخلة تفوق تكلفة الاستثمار." },
+      { id: 16, q: "المخاطر التشغيلية ترتبط بكفاءة تشغيل المشروع وقدرته على تحقيق التدفقات النقدية.", ans: true, exp: "صحيح؛ تنشأ من طبيعة النشاط وتكاليف التشغيل والطلب." },
+      { id: 17, q: "القرارات التمويلية تهتم بتحديد مصادر الأموال ومزيج التمويل بين الديون وحقوق الملكية.", ans: true, exp: "صحيح؛ تهدف للوصول إلى تكلفة تمويل مناسبة ومخاطر مقبولة." },
+      { id: 18, q: "زيادة الاعتماد على الديون بشكل مفرط ترفع من المخاطر المالية على الشركة.", ans: true, exp: "صحيح؛ لالتزام الشركة بسداد الفوائد والأصل بغض النظر عن الأرباح." },
+      { id: 19, q: "الأرباح المحتجزة تعد من مصادر التمويل الداخلية للشركة.", ans: true, exp: "صحيح؛ فهي أرباح متولدة ذاتياً ولم تُوزع على المساهمين." },
+      { id: 20, q: "إصدار أسهم جديدة قد يؤدي إلى تقليل نسبة سيطرة المساهمين الحاليين.", ans: true, exp: "صحيح؛ نتيجة دخول مساهمين جدد وزيادة عدد الأسهم القائمة." },
+      { id: 21, q: "رأس المال العامل الصافي يعبر عن الفرق بين الأصول المتداولة والخصوم المتداولة.", ans: true, exp: "صحيح؛ وهو مؤشر مهم للسيولة قصيرة الأجل." },
+      { id: 22, q: "النقدية والمخزون والحسابات المدينة تُصنف ضمن الأصول المتداولة.", ans: true, exp: "صحيح؛ لأنها تتحول إلى نقد أو تُستهلك خلال سنة أو دورة تشغيل." },
+      { id: 23, q: "الحسابات الدائنة وأوراق الدفع تُصنف ضمن الخصوم المتداولة.", ans: true, exp: "صحيح؛ لكونها التزامات قصيرة الأجل تستحق خلال عام." },
+      { id: 24, q: "الاستراتيجية المحافظة في إدارة رأس المال العامل تهدف إلى تقليل مخاطر نقص السيولة.", ans: true, exp: "صحيح؛ عبر الاحتفاظ بمستويات أعلى من السيولة والتمويل طويل الأجل." },
+      { id: 25, q: "ارتفاع فترة التحصيل بشكل مبالغ فيه يدل دائماً على سرعة وكفاءة تحصيل الديون.", ans: false, exp: "خطأ؛ طول فترة التحصيل يدل على بطء التحصيل وزيادة مخاطر الديون المعدومة." },
+      { id: 26, q: "استخدام التكنولوجيا في إدارة المخزون يساعد على تقليل تكلفة التخزين وتلف البضاعة.", ans: true, exp: "صحيح؛ يحسّن دقة التنبؤ ومراقبة مستويات إعادة الطلب." },
+      { id: 27, q: "الهيكل التمويلي يوضح مزيج مصادر التمويل من ديون وحقوق ملكية.", ans: true, exp: "صحيح؛ يعبر عن كيفية تمويل أصول المنشأة." },
+      { id: 28, q: "التمويل قصير الأجل يُستخدم غالباً لتغطية احتياجات رأس المال العامل والعمليات اليومية.", ans: true, exp: "صحيح؛ ليتوافق أجله مع سرعة دوران الأصول المتداولة." },
+      { id: 29, q: "مبدأ المطابقة يعني توافق أجل مصدر التمويل مع طبيعة الاستخدام المالي.", ans: true, exp: "صحيح؛ تمويل الأصول طويلة الأجل بمصادر طويلة، والمتداولة بمصادر قصيرة أو مناسبة." },
+      { id: 30, q: "التحديات المرتبطة بالهيكل التمويلي تشمل عوامل داخلية وخارجية معاً.", ans: true, exp: "صحيح؛ مثل ربحية الشركة وأسعار الفائدة وحالة أسواق المال." }
+    ];
+
+    const mcqQuestions = [
+      { id: 1, q: "من مؤشرات نسب السيولة التي تقيس قدرة الشركة على الوفاء بالتزاماتها قصيرة الأجل:", opts: ["نسبة التداول", "النسبة السريعة", "نسبة النقدية", "جميع ما سبق"], ans: 3, exp: "جميع المؤشرات الثلاثة تقيس السيولة بدرجات متفاوتة من التحفظ." },
+      { id: 2, q: "من مؤشرات نسب النشاط التي تقيس كفاءة الشركة في استخدام أصولها وإدارة نشاطها التشغيلي:", opts: ["معدل دوران المخزون", "معدل دوران الأصول", "معدل دوران الذمم المدينة", "جميع ما سبق"], ans: 3, exp: "جميعها من نسب النشاط أو الكفاءة التشغيلية." },
+      { id: 3, q: "من المؤشرات التي تقيس سرعة تحصيل المستحقات ودوران الموارد ضمن نسب النشاط:", opts: ["معدل دوران الذمم المدينة", "متوسط فترة التحصيل", "معدل دوران الأصول", "جميع ما سبق"], ans: 3, exp: "تشترك هذه المؤشرات في قياس كفاءة إدارة المستحقات والموارد." },
+      { id: 4, q: "الهدف الأساسي للإدارة المالية في المنشأة هو:", opts: ["إهمال المخاطر تماماً", "تعظيم قيمة المنشأة في الأجل الطويل", "الاكتفاء بتسجيل الفواتير فقط", "منع التوسع والنمو"], ans: 1, exp: "تعظيم قيمة المنشأة يجمع بين العائد والمخاطر والاستدامة." },
+      { id: 5, q: "توفير الأموال اللازمة لسداد الأجور والديون والموردين في موعدها يعبر عن:", opts: ["تجميد النشاط", "زيادة الديون المتأخرة", "ضمان السيولة", "إهمال الالتزامات"], ans: 2, exp: "السيولة هي القدرة على الوفاء بالالتزامات قصيرة الأجل في مواعيدها." },
+      { id: 6, q: "توزيع الأموال بين أكثر من أصل أو مشروع لتقليل المخاطر يسمى:", opts: ["الاحتكار الكامل", "إيقاف التمويل", "تجاهل المخاطر", "التنويع في الاستثمارات"], ans: 3, exp: "التنويع يقلل المخاطر غير النظامية عبر توزيع المحفظة." },
+      { id: 7, q: "الصراع بين الاحتفاظ بنقدية كافية للوفاء بالالتزامات وبين تحقيق ربح أعلى يُعرف بمبدأ:", opts: ["السيولة والربحية", "الموازنة الرأسمالية", "الإفصاح المحاسبي", "التخطيط الاستراتيجي"], ans: 0, exp: "مقايضة السيولة والربحية من أبرز التحديات اليومية للمدير المالي." },
+      { id: 8, q: "مقارنة المنافع المتوقعة من شراء أصل أو نظام بتكلفته قبل التنفيذ تعبر عن مبدأ:", opts: ["العشوائية في الإنفاق", "التكلفة والعائد", "تجاهل الجدوى", "تأجيل السداد"], ans: 1, exp: "يُقبل القرار إذا تجاوزت المنافع المتوقعة التكلفة." },
+      { id: 9, q: "المبدأ الذي ينص على أن الجنيه الذي يستلم اليوم أفضل من الجنيه في المستقبل هو:", opts: ["تفضيل تأجيل الأموال دائماً", "تجاهل قيمة الوقت", "تفضيل القيمة الحالية على المستقبلية", "إهمال العائد الممكن"], ans: 2, exp: "هذا جوهر القيمة الزمنية للنقود." },
+      { id: 10, q: "انخفاض القوة الشرائية للنقود نتيجة ارتفاع الأسعار يسمى:", opts: ["الربحية", "التضخم", "السداد المبكر", "الإيداع النقدي"], ans: 1, exp: "التضخم يقلل ما يمكن شراؤه بالوحدة النقدية." },
+      { id: 11, q: "العائد الذي يضحي به المستثمر عند اختيار بديل وترك بديل آخر يسمى:", opts: ["القيمة الدفترية", "رأس المال المدفوع", "المخصص المحاسبي", "تكلفة الفرصة البديلة"], ans: 3, exp: "هي قيمة أفضل بديل تم التنازل عنه." },
+      { id: 12, q: "الفائدة التي تحسب على أصل المبلغ فقط دون احتساب فوائد على الفوائد السابقة هي:", opts: ["الفائدة البسيطة", "الفائدة المركبة", "الخصم التجاري", "المصروف الإداري"], ans: 0, exp: "تُحسب الفائدة البسيطة على رأس المال الأصلي فقط." },
+      { id: 13, q: "الفائدة التي تُحسب على أصل المبلغ مضافاً إليه الفوائد المتراكمة هي:", opts: ["الفائدة البسيطة", "الخصم النقدي", "الفائدة المركبة", "الضريبة المباشرة"], ans: 2, exp: "الفائدة المركبة تولّد فائدة على الفائدة مما يضاعف النمو." },
+      { id: 14, q: "الأداة التي تساعد في فحص وتفسير القوائم المالية وتقييم الأداء هي:", opts: ["الإعلان التجاري", "الشحن والنقل", "الصيانة الدورية", "التحليل المالي"], ans: 3, exp: "يحوّل التحليل المالي الأرقام المحاسبية إلى مؤشرات قرار." },
+      { id: 15, q: "الأسلوب الذي يقارن أداء الشركة بفترات سابقة أو بشركات منافسة في نفس القطاع هو:", opts: ["الجرد السنوي", "التحليل المقارن", "الترويج المباشر", "التوظيف الداخلي"], ans: 1, exp: "المقارنة الزمنية والقطاعية تمنح النسب المالية معنى." },
+      { id: 16, q: "الأسلوب الذي يعتمد على البيانات الرقمية والنسب المالية هو:", opts: ["التحليل النوعي", "التحليل السلوكي", "التحليل الكمي", "التحليل الاجتماعي"], ans: 2, exp: "يعتمد التحليل الكمي على القياس العددي والنماذج المالية." },
+      { id: 17, q: "تقييم العوامل غير المالية مثل جودة الإدارة وسمعة الشركة في السوق يعد من:", opts: ["التحليل النوعي", "التحليل الحسابي البحت", "ميزان المراجعة", "كشف المرتبات"], ans: 0, exp: "العوامل النوعية تكمل التحليل الرقمي قبل اتخاذ القرار." },
+      { id: 18, q: "تخصيص الأموال في أصول طويلة الأجل أو مشروعات لتحقيق عائد مستقبلي يعد من:", opts: ["كشوف الحضور", "القرارات الاستثمارية", "المراسلات اليومية", "الأرشيف الإداري"], ans: 1, exp: "تُعرف أيضاً بقرارات الموازنة الرأسمالية." },
+      { id: 19, q: "من خصائص القرارات الاستثمارية أنها غالباً:", opts: ["قصيرة جداً ولا تؤثر في المستقبل", "لا تحتاج لأي دراسة مسبقة", "خالية من المخاطر تماماً", "طويلة الأجل ويصعب التراجع عنها بسهولة"], ans: 3, exp: "تتطلب دراسة جدوى دقيقة لأن التراجع عنها مكلف." },
+      { id: 20, q: "شراء آلات ومعدات أو إنشاء مصنع جديد يُعد من قرارات الاستثمار في:", opts: ["المصروفات النثرية", "المرتبات الشهرية", "الأصول الثابتة", "الفواتير المستحقة"], ans: 2, exp: "هي أصول طويلة الأجل تُستخدم في الإنتاج." },
+      { id: 21, q: "استبدال أصل قديم بأصل أحدث وأكثر كفاءة يُسمى قرار:", opts: ["الإحلال", "التصفية", "الإغلاق", "التنازل"], ans: 0, exp: "قرار الإحلال يهدف لرفع الكفاءة أو خفض تكاليف التشغيل." },
+      { id: 22, q: "المدة الزمنية اللازمة لاسترداد رأس المال المستثمر من التدفقات النقدية تسمى:", opts: ["فترة السداد", "فترة الاسترداد", "فترة الخصم", "فترة الضمان"], ans: 1, exp: "تُقاس عادة بالسنوات وتُستخدم كمؤشر أولي للمخاطرة." },
+      { id: 23, q: "القرارات المتعلقة بتحديد مصادر الأموال ومزيج التمويل بين الديون والملكية هي:", opts: ["قرارات التسويق", "قرارات الصيانة", "قرارات النقل", "القرارات التمويلية"], ans: 3, exp: "تحدد هيكل رأس المال وتكلفة التمويل." },
+      { id: 24, q: "من مصادر التمويل الداخلية داخل الشركة:", opts: ["القروض البنكية", "السندات المصدرة للجمهور", "الأرباح المحتجزة", "الائتمان التجاري"], ans: 2, exp: "الأرباح المحتجزة تمويل ذاتي داخلي لا يتطلب إصدار أوراق مالية." },
+      { id: 25, q: "من مصادر التمويل الخارجية التي تمنح أصحابها حق الملكية والتصويت:", opts: ["الأسهم العادية", "المصروفات المستحقة", "أوراق الدفع", "الإيرادات المؤجلة"], ans: 0, exp: "حملة الأسهم العادية هم الملاك الحقيقيون للشركة." },
+      { id: 26, q: "الفرق بين الأصول المتداولة والخصوم المتداولة يسمى:", opts: ["إجمالي الإيرادات", "رأس المال العامل الصافي", "صافي الخسائر", "رأس المال الثابت"], ans: 1, exp: "يعكس هامش الأمان قصير الأجل للشركة." },
+      { id: 27, q: "البضاعة الجاهزة للبيع والمواد الخام داخل الشركة تصنف ضمن:", opts: ["الخصوم المتداولة", "حقوق الملكية", "القروض طويلة الأجل", "المخزون"], ans: 3, exp: "المخزون يشمل المواد الخام والإنتاج تحت التشغيل والسلع تامة الصنع." },
+      { id: 28, q: "الاستراتيجية التي تمول معظم الأصول المتداولة بمصادر قصيرة الأجل وتتحمل مخاطر أعلى هي:", opts: ["الاستراتيجية المحافظة", "الاستراتيجية الدفاعية", "الاستراتيجية الهجومية", "الاستراتيجية الروتينية"], ans: 2, exp: "الاستراتيجية الهجومية (العدوانية) ترفع العائد المتوقع وتزيد مخاطر السيولة." },
+      { id: 29, q: "الفترة الزمنية بين إنفاق النقدية على شراء المواد وتحصيل النقدية من العملاء تسمى:", opts: ["دورة التحويل النقدي", "فترة السماح الضريبي", "فترة الإهلاك المحاسبي", "فترة التعاقد"], ans: 0, exp: "تقيس سرعة تحول الاستثمارات الجارية إلى نقد." },
+      { id: 30, q: "الهيكل التمويلي الذي يوازن بين الديون وحقوق الملكية للاستفادة من المزايا وتقليل المخاطر يسمى:", opts: ["الهيكل العشوائي", "الهيكل التمويلي المتوازن", "الهيكل المؤقت", "الهيكل الثابت"], ans: 1, exp: "يهدف للوصول إلى هيكل أمثل يقلل التكلفة الكلية لرأس المال." }
+    ];
+
+    const state = {
+      mode: 'all', // 'tf' | 'mcq' | 'all'
+      answers: {},
+      filter: 'all', // 'all' | 'correct' | 'wrong'
+      showAllExp: false,
+      seconds: 0,
+      timerId: null
+    };
+
+    const startScreen = document.getElementById('startScreen');
+    const examApp = document.getElementById('examApp');
+    const container = document.getElementById('questionsContainer');
+
+    function formatTime(totalSeconds) {
+      const m = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+      const s = String(totalSeconds % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.timerId = setInterval(() => {
+        state.seconds++;
+        document.getElementById('timerPill').textContent = `الوقت: ${formatTime(state.seconds)}`;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function startExam(mode) {
+      state.mode = mode;
+      state.answers = {};
+      state.filter = 'all';
+      state.showAllExp = false;
+      state.seconds = 0;
+
+      document.getElementById('timerPill').textContent = 'الوقت: 00:00';
+      document.getElementById('summaryCard').classList.remove('show');
+      document.querySelectorAll('[data-filter]').forEach(b => {
+        b.classList.toggle('active', b.dataset.filter === 'all');
+      });
+
+      const titleMap = {
+        tf: 'امتحان الصواب والخطأ — إدارة مالية (30 سؤالاً)',
+        mcq: 'امتحان الاختيار من متعدد — إدارة مالية (30 سؤالاً)',
+        all: 'الامتحان الشامل — إدارة مالية (60 سؤالاً)'
+      };
+      document.getElementById('examTitle').textContent = titleMap[mode];
+
+      startScreen.classList.add('hidden');
+      examApp.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      startTimer();
+      renderQuestions();
+    }
+
+    function getTotalQuestions() {
+      if (state.mode === 'tf') return tfQuestions.length;
+      if (state.mode === 'mcq') return mcqQuestions.length;
+      return tfQuestions.length + mcqQuestions.length;
+    }
+
+    function renderQuestions() {
+      container.innerHTML = '';
+
+      if (state.mode === 'tf' || state.mode === 'all') {
+        const tfSection = document.createElement('div');
+        tfSection.innerHTML = `<div class="section-title"><h2>أولاً: أسئلة الصواب والخطأ (30 سؤالاً)</h2></div>`;
+
+        tfQuestions.forEach(item => {
+          const key = `tf-${item.id}`;
+          const userAns = state.answers[key];
+          const isAnswered = userAns !== undefined;
+          const isCorrect = isAnswered && userAns === item.ans;
+
+          if (state.filter === 'correct' && !isCorrect) return;
+          if (state.filter === 'wrong' && (!isAnswered || isCorrect)) return;
+
+          const card = document.createElement('div');
+          card.className = 'question-card';
+
+          const trueClass = isAnswered ? (item.ans === true ? 'correct' : (userAns === true ? 'wrong' : '')) : '';
+          const falseClass = isAnswered ? (item.ans === false ? 'correct' : (userAns === false ? 'wrong' : '')) : '';
+          const showExp = state.showAllExp || isAnswered;
+
+          card.innerHTML = `
+            <div class="q-header">
+              <div class="q-num">ص${item.id}</div>
+              <p class="q-text">${item.q}</p>
+              <span class="q-badge">صح / خطأ</span>
+            </div>
+            <div class="options">
+              <button class="option-btn ${trueClass}" onclick="selectTF(${item.id}, true)">صح (TRUE)</button>
+              <button class="option-btn ${falseClass}" onclick="selectTF(${item.id}, false)">خطأ (FALSE)</button>
+            </div>
+            <div class="explanation ${showExp ? 'show' : ''}">
+              <strong>الإجابة الصحيحة: ${item.ans ? 'صح (TRUE)' : 'خطأ (FALSE)'}</strong> — ${item.exp}
+            </div>
+          `;
+          tfSection.appendChild(card);
+        });
+
+        if (tfSection.children.length > 1) container.appendChild(tfSection);
+      }
+
+      if (state.mode === 'mcq' || state.mode === 'all') {
+        const mcqSection = document.createElement('div');
+        mcqSection.innerHTML = `<div class="section-title"><h2>${state.mode === 'all' ? 'ثانياً:' : ''} أسئلة الاختيار من متعدد (30 سؤالاً)</h2></div>`;
+
+        const labels = ['أ', 'ب', 'ج', 'د'];
+        mcqQuestions.forEach(item => {
+          const key = `mcq-${item.id}`;
+          const userAns = state.answers[key];
+          const isAnswered = userAns !== undefined;
+          const isCorrect = isAnswered && userAns === item.ans;
+
+          if (state.filter === 'correct' && !isCorrect) return;
+          if (state.filter === 'wrong' && (!isAnswered || isCorrect)) return;
+
+          const card = document.createElement('div');
+          card.className = 'question-card';
+
+          const showExp = state.showAllExp || isAnswered;
+          const optsHtml = item.opts.map((opt, idx) => {
+            let cls = '';
+            if (isAnswered) {
+              if (idx === item.ans) cls = 'correct';
+              else if (idx === userAns) cls = 'wrong';
+            }
+            return `<button class="option-btn ${cls}" onclick="selectMCQ(${item.id}, ${idx})"><span>${labels[idx]})</span> ${opt}</button>`;
+          }).join('');
+
+          card.innerHTML = `
+            <div class="q-header">
+              <div class="q-num">م${item.id}</div>
+              <p class="q-text">${item.q}</p>
+              <span class="q-badge">اختيار من متعدد</span>
+            </div>
+            <div class="options">${optsHtml}</div>
+            <div class="explanation ${showExp ? 'show' : ''}">
+              <strong>الإجابة الصحيحة: ${labels[item.ans]}) ${item.opts[item.ans]}</strong> — ${item.exp}
+            </div>
+          `;
+          mcqSection.appendChild(card);
+        });
+
+        if (mcqSection.children.length > 1) container.appendChild(mcqSection);
+      }
+
+      if (!container.children.length) {
+        container.innerHTML = `<div class="question-card" style="text-align:center;color:var(--muted)">لا توجد أسئلة مطابقة لهذا الفلتر حالياً.</div>`;
+      }
+
+      updateStats();
+    }
+
+    function selectTF(id, val) {
+      state.answers[`tf-${id}`] = val;
+      renderQuestions();
+    }
+
+    function selectMCQ(id, idx) {
+      state.answers[`mcq-${id}`] = idx;
+      renderQuestions();
+    }
+
+    function updateStats() {
+      const total = getTotalQuestions();
+      let answered = 0, correct = 0, wrong = 0;
+
+      if (state.mode === 'tf' || state.mode === 'all') {
+        tfQuestions.forEach(q => {
+          const a = state.answers[`tf-${q.id}`];
+          if (a !== undefined) {
+            answered++;
+            if (a === q.ans) correct++;
+            else wrong++;
+          }
+        });
+      }
+
+      if (state.mode === 'mcq' || state.mode === 'all') {
+        mcqQuestions.forEach(q => {
+          const a = state.answers[`mcq-${q.id}`];
+          if (a !== undefined) {
+            answered++;
+            if (a === q.ans) correct++;
+            else wrong++;
+          }
+        });
+      }
+
+      document.getElementById('scorePill').textContent = `الدرجة: ${correct} / ${total}`;
+      document.getElementById('answeredPill').textContent = `المُجاب: ${answered} / ${total}`;
+      document.getElementById('progressBar').style.width = `${(answered / total) * 100}%`;
+
+      document.getElementById('sumTotal').textContent = `${correct} / ${total}`;
+      document.getElementById('sumPercent').textContent = `${total ? Math.round((correct / total) * 100) : 0}%`;
+      document.getElementById('sumCorrect').textContent = correct;
+      document.getElementById('sumWrong').textContent = wrong;
+      document.getElementById('sumTime').textContent = formatTime(state.seconds);
+    }
+
+    document.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.filter = btn.dataset.filter;
+        renderQuestions();
+      });
+    });
+
+    document.getElementById('toggleAllExplanations').addEventListener('click', () => {
+      state.showAllExp = !state.showAllExp;
+      renderQuestions();
+    });
+
+    document.getElementById('finishExamBtn').addEventListener('click', () => {
+      stopTimer();
+      updateStats();
+      const summary = document.getElementById('summaryCard');
+      summary.classList.add('show');
+      summary.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('resetExamBtn').addEventListener('click', () => {
+      startExam(state.mode);
+    });
+
+    document.getElementById('changeModeBtn').addEventListener('click', () => {
+      stopTimer();
+      examApp.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>
