@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>امتحان اللوجستيات وسلاسل الإمداد — مدمج</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+      --border: rgba(148, 163, 184, 0.2);
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --border: rgba(15, 23, 42, 0.12);
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 920px; margin: 0 auto; }
+    .topbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 16px; }
+    .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+    .mode-btn, .btn {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 16px; cursor: pointer; font-weight: 600;
+    }
+    .mode-btn:hover, .btn:hover { border-color: var(--accent); }
+    .mode-btn.primary, .btn.primary { background: var(--accent); color: #06131e; border-color: transparent; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+    .stat { background: var(--card-2); border-radius: 12px; padding: 12px; text-align: center; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .q-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 12px; }
+    .q-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 12px; background: var(--card-2); }
+    .badge.ok { color: var(--ok); }
+    .badge.warn { color: var(--warn); }
+    .opts { display: grid; gap: 8px; margin-top: 10px; }
+    .opt {
+      text-align: right; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; cursor: pointer;
+    }
+    .opt.correct { border-color: var(--ok); background: rgba(34, 197, 94, 0.14); }
+    .opt.wrong { border-color: var(--bad); background: rgba(239, 68, 68, 0.14); }
+    .note { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--card-2); font-size: 14px; color: var(--muted); }
+    .hidden { display: none; }
+    @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h2 style="margin:0;">امتحان اللوجستيات وسلاسل الإمداد</h2>
+        <small style="color:var(--muted);">نسخة مدمجة: صح وخطأ متصل + اختيار من متعدد متصل</small>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" id="themeBtn">الوضع الفاتح/الداكن</button>
+        <button class="btn" id="homeBtn">تغيير النظام</button>
+      </div>
+    </div>
+
+    <section class="card" id="startScreen">
+      <h3 style="margin-top:0;">اختر نظام الامتحان</h3>
+      <p style="color:var(--muted); margin:0;">الأسئلة مدمجة بالكامل بدون تقسيم شرائح (صح وخطأ معاً ثم اختر معاً).</p>
+      <div class="modes">
+        <button class="mode-btn primary" data-mode="tf">صح وخطأ فقط</button>
+        <button class="mode-btn" data-mode="mcq">اختيار من متعدد فقط</button>
+        <button class="mode-btn" data-mode="all">الامتحان الشامل (الاتنين سوا)</button>
+      </div>
+    </section>
+
+    <section id="examScreen" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <strong id="modeLabel"></strong>
+          <span>الوقت: <strong id="timer">00:00</strong></span>
+        </div>
+        <div class="stats">
+          <div class="stat"><div>تم الحل</div><strong id="answeredCount">0</strong></div>
+          <div class="stat"><div>صحيح</div><strong id="correctCount" style="color:var(--ok)">0</strong></div>
+          <div class="stat"><div>خطأ</div><strong id="wrongCount" style="color:var(--bad)">0</strong></div>
+          <div class="stat"><div>غير مؤكد</div><strong id="unsureCount" style="color:var(--warn)">0</strong></div>
+        </div>
+        <div class="filters">
+          <button class="btn primary" data-filter="all">الكل</button>
+          <button class="btn" data-filter="correct">الصحيحة</button>
+          <button class="btn" data-filter="wrong">الأخطاء</button>
+          <button class="btn" data-filter="unsure">غير المؤكدة</button>
+          <button class="btn" id="finishBtn">إنهاء وعرض التقرير</button>
+          <button class="btn" id="resetBtn">إعادة الامتحان</button>
+        </div>
+      </div>
+
+      <div id="questionsList"></div>
+
+      <div class="card hidden" id="resultCard">
+        <h3 style="margin-top:0;">التقرير النهائي</h3>
+        <p id="scoreSummary"></p>
+        <button class="btn primary" id="reviewWrongBtn">مراجعة الأخطاء فقط</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TF_QUESTIONS = [
+      { id: "TF-1", q: "يعتبر التغليف من أهم العمليات التي تسبق خدمة الشحن والنقل مباشرة.", ans: true, status: "confirmed" },
+      { id: "TF-2", q: "ليس للتعبئة والتغليف أي تأثير على زيادة الصادرات أو فتح أسواق جديدة.", ans: false, status: "confirmed" },
+      { id: "TF-3", q: "من اختصاصات مهندس التعبئة والتغليف حساب التكاليف المرتبطة بتصميم العبوات.", ans: true, status: "confirmed" },
+      { id: "TF-4", q: "يؤثر تحسين التعبئة والتغليف على العمليات في أعلى وأسفل سلسلة التوريد.", ans: true, status: "confirmed" },
+      { id: "TF-5", q: "يساهم تحسين التغليف في توفير التكاليف وزيادة الكفاءة بشكل عام.", ans: true, status: "confirmed" },
+      { id: "TF-6", q: "يعتبر الشحن البري من أحدث وسائل الشحن ظهوراً في العصر الحديث.", ans: false, status: "confirmed" },
+      { id: "TF-7", q: "تمتاز إجراءات الشحن البحري بالسرعة وعدم حاجتها إلى أوراق أو تلخيصات قانونية.", ans: false, status: "confirmed" },
+      { id: "TF-8", q: "يقتصر التغليف الذكي على الشكل الخارجي للعبوة ولا يقدم أي مزايا إضافية للمستهلك أو المورد.", ans: false, status: "confirmed" },
+      { id: "TF-9", q: "تتميز إجراءات الشحن الجوي بصعوبة وبطء المعاملات القانونية.", ans: false, status: "confirmed" },
+      { id: "TF-10", q: "لضمان نجاح نظام المناولة، يُفضل تنويع المعدات والأجهزة وتجنب تنميطها.", ans: false, status: "confirmed" },
+      { id: "TF-11", q: "تقتصر مناولة المواد فقط على المنتجات تامة الصنع ولا تشمل المواد الأولية أو أجزاء تحت الصنع.", ans: false, status: "confirmed" },
+      { id: "TF-12", q: "تقتصر أنشطة المناولة خارج المصنع على عمليات البيع بالتجزئة فقط.", ans: false, status: "confirmed" },
+      { id: "TF-13", q: "يؤدي دمج التقنيات الذكية إلى عرقلة تدفق المنتجات من المورد إلى المستهلك النهائي.", ans: false, status: "confirmed" },
+      { id: "TF-14", q: "تسهم نظم تخطيط موارد المؤسسات (ERP) في ربط حركة المخزون بالطلب الفعلي لحظياً.", ans: true, status: "confirmed" },
+      { id: "TF-15", q: "التنبؤ بالطلب المدعوم بالذكاء الاصطناعي يقلل من التكاليف الناتجة عن زيادة المخزون أو نفاد المنتجات.", ans: true, status: "confirmed" },
+      { id: "TF-16", q: "تساعد منصات السحابة المشتركة في توحيد الرؤية بين أقسام المبيعات والإنتاج والشحن.", ans: true, status: "confirmed" },
+      { id: "TF-17", q: "تعمل تقنيات البلوكشين (Blockchain) في سلاسل التوريد على تقليل الشفافية وإخفاء مصادر المنتجات.", ans: false, status: "confirmed" },
+      { id: "TF-18", q: "الخطوة الأولى من خطوات سد الفجوات وتحسين الأداء اللوجستي هي «وضع خطة العمل».", ans: false, status: "confirmed" },
+      { id: "TF-19", q: "يعتمد نموذج DMAIC في تحسين الجودة على تحليل الأسباب الجذرية للعيوب في العمليات التشغيلية.", ans: true, status: "confirmed" },
+      { id: "TF-20", q: "يُعد جانب «المرتجع (المردودات)» في سلاسل الإمداد جزءاً بسيطاً وخالياً من المشكلات التشغيلية والتكاليف.", ans: false, status: "confirmed" },
+      { id: "TF-21", q: "تعد إدارة سلاسل الإمداد عملية دقيقة نظراً لوجود العديد من الأجزاء المتحركة التي تتطلب تكاملاً مثالياً.", ans: true, status: "confirmed" },
+      { id: "TF-22", q: "أي تعديل بسيط في سلسلة التوريد لا يكون له أي تأثير على دورة الإنتاج.", ans: false, status: "confirmed" },
+      { id: "TF-23", q: "تهدف منهجية 6 سيجما (Six Sigma) إلى تقليل الهدر ومنع العيوب، وتحسين الأداء.", ans: true, status: "confirmed" },
+      { id: "TF-24", q: "تعتمد منهجية 6 سيجما على الحدس والتخمين الشخصي بدلاً من البيانات والأدوات الإحصائية.", ans: false, status: "confirmed" },
+      { id: "TF-25", q: "الهدف الإحصائي النهائي لمنهجية 6 سيجما هو ألا يتجاوز معدل العيوب 3.4 عيب لكل مليون فرصة.", ans: true, status: "confirmed" },
+      { id: "TF-26", q: "تركز فلسفة لين (Lean) بشكل رئيسي على إزالة الأنشطة التي لا تضيف قيمة وتبسيط العمليات.", ans: true, status: "confirmed" },
+      { id: "TF-27", q: "يُعتبر المعيار الفاصل بين الهدر والعملية الضرورية في فلسفة لين هو مدى التكلفة المالية للآلات.", ans: false, status: "confirmed" },
+      { id: "TF-28", q: "المعيار الحقيقي الفاصل بين الهدر والضرورة هو «القيمة المضافة للعميل».", ans: true, status: "suggested" },
+      { id: "TF-29", q: "يُقصد بـ DPMO في منهجية 6 سيجما العيوب لكل مليون فرصة.", ans: true, status: "confirmed" },
+      { id: "TF-30", q: "تعقيد العمليات يقلل من المخاطر ويحد من احتمالية الخطأ البشري والفني.", ans: false, status: "confirmed" },
+      { id: "TF-31", q: "يعبر مؤشر دورة الطلب (Order Cycle) عن نسبة المنتجات الخالية من العيوب والتلف التي استلمها العميل.", ans: false, status: "suggested" },
+      { id: "TF-32", q: "تسهم الأتمتة اللوجستية والتحول الرقمي في خفض معدلات الأخطاء البشرية وتسرع من زمن تنفيذ الطلبات.", ans: true, status: "suggested" },
+      { id: "TF-33", q: "ترتفع التكاليف الكلية لسلسلة التوريد عندما يتم التنسيق الجيد بين إدارة المشتريات وإدارة المخازن.", ans: false, status: "suggested" },
+      { id: "TF-34", q: "يُحسب مؤشر دورة الطلب بجمع تاريخ طلب المنتج مع تاريخ استلامه.", ans: false, status: "suggested" },
+      { id: "TF-35", q: "مؤشر تنفيذ الطلبات يوضح قدرة المنظمة على تلبية كامل الطلبيات دون نقص.", ans: true, status: "suggested" },
+      { id: "TF-36", q: "يساعد الذكاء الاصطناعي في زيادة عدم اليقين والتشتت عبر التنبؤات العشوائية للطلب.", ans: false, status: "confirmed" },
+      { id: "TF-37", q: "تسهم التحليلات المتقدمة للذكاء الاصطناعي في تحسين تخطيط الإنتاج وتخصيص الموارد.", ans: true, status: "confirmed" },
+      { id: "TF-38", q: "تؤدي أتمتة العمليات التشغيلية إلى تقليل الأخطاء البشرية وزيادة الكفاءة في سلاسل الإمداد.", ans: true, status: "confirmed" },
+      { id: "TF-39", q: "تعزز تقنيات الذكاء الاصطناعي الشفافية في سلسلة التوريد من خلال تتبع البيانات في الوقت الفعلي.", ans: true, status: "confirmed" },
+      { id: "TF-40", q: "لا يمكن للذكاء الاصطناعي المساهمة في تقليل التكاليف التشغيلية للخدمات اللوجستية.", ans: false, status: "confirmed" },
+      { id: "TF-41", q: "يعمل الذكاء الاصطناعي على تحسين تخطيط المسارات وأتمتة مهام المستودعات.", ans: true, status: "confirmed" },
+      { id: "TF-42", q: "لا يثير الاعتماد المتزايد على الذكاء الاصطناعي أي مخاوف أخلاقية بشأن العدالة أو الشفافية.", ans: false, status: "confirmed" },
+      { id: "TF-43", q: "يحدث «التحيز في الخوارزميات» عندما لا يتم تدريب الأنظمة الذكية على بيانات متنوعة ومتوازنة.", ans: true, status: "confirmed" },
+      { id: "TF-44", q: "يؤدي التحيز في الخوارزميات إلى اتخاذ قرارات غير عادلة داخل منظومة الأعمال اللوجستية.", ans: true, status: "confirmed" },
+      { id: "TF-45", q: "مع أنظمة الوظائف التقليدية، يواجه بعض الموظفين مخاطر فقدان وظائفهم أو الحاجة لإعادة التأهيل المهني.", ans: true, status: "confirmed" },
+      { id: "TF-46", q: "ترتكز إدارة سلاسل الإمداد على بناء شبكة علاقات وتنسيق متكامل مع الموردين والعملاء.", ans: true, status: "suggested" },
+      { id: "TF-47", q: "مؤشر جودة الطلبات يُستخدم في ثلاثة مستويات من سلاسل الإمداد هي: التوريد أو الشراء، التصنيع أو التجميع والتخزين.", ans: null, status: "unclear" },
+      { id: "TF-48", q: "تعتبر إدارة المشتريات والمخازن الوظيفة المسؤولة عن الإدارة المهنية لواجهة الشركة مع سوق التوريد.", ans: true, status: "suggested" },
+      { id: "TF-49", q: "تنفق الشركات الصناعية أقل من ربع مبيعاتها على الإمدادات والمشتريات.", ans: null, status: "unclear" },
+      { id: "TF-50", q: "عملية الشراء تعتبر المرحلة الأولى في عملية إدارة المواد.", ans: true, status: "suggested" },
+      { id: "TF-51", q: "يتم تحديد مستويات المخزون بالتعاون مع إدارة المخازن بين الحد الأدنى لنقطة إعادة الطلب والحد الأقصى للطلب.", ans: true, status: "suggested" },
+      { id: "TF-52", q: "إصدار مستند أمر الشراء للمورد يتم قبل الاتفاق معه على الكمية والسعر والمواصفات.", ans: false, status: "suggested" },
+      { id: "TF-53", q: "التخلص من المخزون الزائد وتصريف الأصناف التي لم يعد لها حاجة يعد من مسؤوليات إدارة المشتريات.", ans: true, status: "suggested" },
+      { id: "TF-54", q: "يشمل الشراء المباشر جميع المشتريات أو السلع التي تساعد الشركة في عمليات الإنتاج النهائية.", ans: false, status: "suggested" },
+      { id: "TF-55", q: "يشمل شراء السلع جميع المشتريات المادية سواء أكانت مباشرة أو غير مباشرة بالإضافة إلى اشتراكات البرامج.", ans: false, status: "suggested" },
+      { id: "TF-56", q: "شراء الخدمات يقوم على شراء المساعدة من الاستشارات الخارجية وموظفي المبيعات المؤقتين.", ans: true, status: "suggested" },
+      { id: "TF-57", q: "المورد الأفضل هو الذي يقدم الخصم المناسب في الأسعار والوقت المناسب والجودة العالية.", ans: true, status: "suggested" },
+      { id: "TF-58", q: "المستندات والوثائق في عملية الشراء تقتصر على العقود الورقية فقط دون الإلكترونية.", ans: false, status: "suggested" },
+      { id: "TF-59", q: "المشتريات المباشرة لها التأثير الأكبر على تحديد أداء الشركات ومبيعاتها وأرباحها.", ans: true, status: "suggested" },
+      { id: "TF-60", q: "يقتصر دور المستودعات على تخزين المنتجات فقط.", ans: false, status: "suggested" },
+      { id: "TF-61", q: "التصميم الداخلي الجيد للمخزن يساعد على نجاح الرقابة على التخزين.", ans: true, status: "suggested" }
+    ];
+
+    const MCQ_QUESTIONS = [
+      { id: "MCQ-1", q: "من أهم العمليات التي تسبق خدمة الشحن والنقل:", opts: ["التوزيع النهائي", "التغليف", "الاستهلاك", "البيع بالتجزئة"], ans: 1, status: "confirmed" },
+      { id: "MCQ-2", q: "ترتبط التعبئة والتغليف بشكل مباشر بمعايير:", opts: ["الجودة والسعر", "العرض فقط", "السرعة فقط", "الجمارك فقط"], ans: 0, status: "confirmed" },
+      { id: "MCQ-3", q: "من الآثار البيئية الإيجابية لتحسين التعبئة والتغليف:", opts: ["تقليل انبعاثات الكربون الطبيعية", "زيادة النفايات", "زيادة التلوث الصناعي", "استنزاف الموارد"], ans: 0, status: "confirmed" },
+      { id: "MCQ-4", q: "يُعد من أقدم أنواع طرق شحن البضائع وأكثرها شيوعاً حول العالم:", opts: ["الشحن الجوي", "الشحن البري", "الشحن بالأنابيب", "الشحن الفضائي"], ans: 1, status: "confirmed" },
+      { id: "MCQ-5", q: "الوسيلة التي تمتاز بالقدرة العالية على شحن البضائع الضخمة بأمان وحمايتها من السرقة هي:", opts: ["الشحن الجوي", "الشحن البحري", "الشاحنات الصغيرة", "الدراجات النارية"], ans: 1, status: "confirmed" },
+      { id: "MCQ-6", q: "العيب الأبرز في منظومة الشحن الجوي هو:", opts: ["صعوبة الإجراءات القانونية", "ارتفاع التكاليف", "تعرضه الدائم للقرصنة", "بطء الحركة والمسار"], ans: 1, status: "confirmed" },
+      { id: "MCQ-7", q: "يسهم التنبؤ بالطلب المدعوم بتقنيات الذكاء الاصطناعي في:", opts: ["زيادة التكاليف الرأسمالية", "تقليل التكاليف", "إلغاء خطط الإنتاج الدورية", "مضاعفة الفاقد والتالف"], ans: 1, status: "confirmed" },
+      { id: "MCQ-8", q: "الوظيفة الأساسية لأنظمة إدارة النقل (TMS) تتمثل في:", opts: ["تصنيع حاويات الشحن", "تدريب السائقين فقط", "تحسين مسارات الشحن وتقليل استهلاك الوقود", "رفع الرسوم الجمركية على الشاحنات"], ans: 2, status: "confirmed" },
+      { id: "MCQ-9", q: "تستخدم تقنيات البلوكشين (Blockchain) في سلاسل الإمداد بهدف:", opts: ["خفض سرعة معالجة الطلبات", "التهرب من الفحص الفني", "رفع مستوى الشفافية وتأكيد موثوقية مصادر المنتجات", "حجب معلومات الشحن عن العملاء"], ans: 2, status: "confirmed" },
+      { id: "MCQ-10", q: "تعد شركة زارا (Zara) نموذجاً عالمياً رائداً في:", opts: ["استخراج المعادن الخام", "تطبيقات التكامل في سلاسل التوريد", "التخزين طويل الأجل للمنتجات", "النقل الثقيل للحديد والصلب"], ans: 1, status: "confirmed" },
+      { id: "MCQ-11", q: "تعتمد خطوة الرقابة المستمرة لضمان التحسين الدوري الدائم على تطبيق:", opts: ["دورة التحسين المستمر", "أسلوب التفتيش النهائي فقط", "معايير المحاسبة الضريبية", "نظام العمل الفردي"], ans: 0, status: "confirmed" },
+      { id: "MCQ-12", q: "الهدف الأساسي من التخطيط الجيد لتدفق المواد في المستودعات:", opts: ["زيادة مسافات الحركة", "تقليل مسافات الحركة", "زيادة تكاليف النقل", "هدر الوقت"], ans: 1, status: "suggested" },
+      { id: "MCQ-13", q: "تُعرف بأنها الإدارة الشاملة لتدفق السلع والخدمات والمعلومات والأموال من المواد الخام وحتى وصول المنتج للمستهلك النهائي:", opts: ["الإدارة اللوجستية", "إدارة سلسلة التوريد (SCM)", "إدارة الإنتاج والعمليات", "إدارة التسويق"], ans: 1, status: "suggested" },
+      { id: "MCQ-14", q: "تتركز الإدارة اللوجستية بشكل أساسي على أنشطة محدودة وبعد تشغيلي وتكتيكي يشمل:", opts: ["بناء الشراكات الاستراتيجية مع الموردين والعملاء", "النقل والتخزين وتغليف المنتجات", "تحليل إشارات السوق العالمية", "التخطيط المالي للشركات"], ans: 1, status: "suggested" },
+      { id: "MCQ-15", q: "أي مما يلي يُعد الفرق الجوهري بين إدارة سلسلة التوريد والإدارة اللوجستية؟", opts: ["اللوجستيات أوسع نطاقاً وتتضمن إدارة سلسلة التوريد", "إدارة سلسلة التوريد ذات توجه استراتيجي وتكامل شامل، بينما اللوجستيات ذات توجه تشغيلي وتكتيكي", "لا يوجد أي فرق بينهما وهما مصطلحان لشيء واحد", "اللوجستيات تركز فقط على الخدمات ولا تهتم بالسلع"], ans: 1, status: "suggested" },
+      { id: "MCQ-16", q: "تمثل شركة فتح الله (Fathalla) في المحاضرة دراسة حالة تطبيقية على:", opts: ["الشحن الجوي السريع", "تكامل سلاسل الإمداد في قطاع التجزئة محلياً", "تصنيع قطع غيار الطائرات", "الاستيراد الحصري للنفط"], ans: 1, status: "suggested" },
+      { id: "MCQ-17", q: "تتكامل أنشطة سلاسل الإمداد بهدف تسهيل تدفق المنتجات بسلاسة من:", opts: ["المستهلك إلى بائع التجزئة", "المستودع إلى المصنع فقط", "المورد إلى المستهلك النهائي", "المنافسين إلى السوق"], ans: 2, status: "confirmed" },
+      { id: "MCQ-18", q: "يستخدم النموذج المنهجي (DMAIC) لتحقيق هدف أساسي وهو:", opts: ["تقليل أعداد الموظفين", "تحليل الأسباب الجذرية للعيوب في العمليات التشغيلية", "زيادة المخزون السلعي الراكد", "شراء آلات دون دراسة جدوى"], ans: 1, status: "confirmed" },
+      { id: "MCQ-19", q: "منهجية إدارية منظمة تعتمد على البيانات لتحسين جودة العمليات وتقليل العيوب والاختلافات:", opts: ["نظام التكلفة المستهدفة", "6 سيجما (Six Sigma)", "بحوث العمليات التقليدية", "المحاسبة السالبة"], ans: 1, status: "suggested" },
+      { id: "MCQ-20", q: "يركز نهج لين (Lean) داخل سلسلة التوريد بشكل أساسي على:", opts: ["الترويج الإعلاني", "زيادة المخزون الاحتياطي", "تقليل الهدر وتبسيط العمليات وإزالة الأنشطة عديمة القيمة", "رفع عدد مراحل الفحص اليدوي"], ans: 2, status: "suggested" },
+      { id: "MCQ-21", q: "من الفوائد التشغيلية المباشرة لأنظمة العمليات بالذكاء الاصطناعي:", opts: ["زيادة العيوب التصنيعية", "تقليل الأخطاء البشرية وزيادة الكفاءة", "رفع استهلاك الوقود", "بطء عمليات الشحن والتفريغ"], ans: 1, status: "suggested" },
+      { id: "MCQ-22", q: "يساهم الذكاء الاصطناعي في خفض التكاليف التشغيلية للمستودعات عبر:", opts: ["زيادة العمالة اليدوية غير الماهرة", "أتمتة مهام المستودعات وتبسيط العمليات", "زيادة التخزين العشوائي", "إلغاء أنظمة الجرد الآلي"], ans: 1, status: "suggested" },
+      { id: "MCQ-23", q: "ترتبط أنظمة الذكاء الاصطناعي بالتكامل المؤسسي عبر ربطها بأنظمة:", opts: ["الفواتير اليدوية", "تخطيط موارد المؤسسات (ERP)", "بطاقات الدوام الورقية", "الصناديق الحديدية"], ans: 1, status: "suggested" },
+      { id: "MCQ-24", q: "يُقصد بتحليل اتجاهات اللوجستيات العكسية (Reverse Logistics):", opts: ["نقل البضائع من الميناء إلى المورد فقط", "إيقاف تدفق المواد نهائياً", "إدارة حركة المرتودات وتدوير المنتجات واسترجاع القيمة", "الشحن أحادي الاتجاه"], ans: 2, status: "suggested" },
+      { id: "MCQ-25", q: "تبدأ شبكة سلسلة الإمداد من:", opts: ["بائع التجزئة", "الموزع المعتمد", "الحصول على المواد الخام والموردين", "المستهلك النهائي"], ans: 2, status: "suggested" },
+      { id: "MCQ-26", q: "الهدف الأساسي لإدارة سلسلة التوريد (SCM) هو:", opts: ["تعظيم تكاليف النقل لضمان السرعة", "تعظيم قيمة العميل مع تحقيق أقل تكلفة ممكنة بكفاءة ومرونة", "زيادة حجم المخزون في المستودعات لأقصى درجة", "الاستغناء التام عن الموردين الخارجيين"], ans: 1, status: "suggested" },
+      { id: "MCQ-27", q: "الأنشطة التي تتم بعد بيع المنتج مثل المرتجعات والضمان وإعادة التدوير تُعرف بـ:", opts: ["اللوجستيات الداخلية", "اللوجستيات الخارجية", "اللوجستيات العكسية (Reverse Logistics)", "التوريد الاستراتيجي"], ans: 2, status: "suggested" },
+      { id: "MCQ-28", q: "معادلة حساب مؤشر جودة الطلبات هي:", opts: ["إجمالي الطلبات : الطلبات المعيبة", "(إجمالي الطلبات - الطلبات المعيبة) × 100", "(الطلبات المعيبة ÷ إجمالي الطلبات) × 100", "كمية المخزون المتبقية : الاستهلاك اليومي"], ans: 2, status: "suggested" },
+      { id: "MCQ-29", q: "إذا طلب عميل 20 فرناً كهربائياً ووصل منها 7 أفران صالحة، فإن مؤشر تنفيذ الطلبات يساوي:", opts: ["50%", "90%", "35%", "95%"], ans: 2, status: "suggested" },
+      { id: "MCQ-30", q: "المؤشر الذي يقيس مدى سرعة نفاد المخزون لديك ويُعد مؤشراً قوياً لسلسلة التوريد هو:", opts: ["مؤشر نفاد المخزون", "مؤشر الفواتير", "مؤشر التكلفة", "مؤشر أجور الشحن"], ans: 0, status: "suggested" },
+      { id: "MCQ-31", q: "إذا كان لديك 500 قطعة من بطاريات الهواتف ومعدل البيع اليومي 100 بطارية، فإن مؤشر نفاد المخزون هو: [أرقام الاختيارات غير واضحة في الملف]", opts: ["خيار 1 (غير واضح)", "خيار 2 (غير واضح)", "خيار 3 (غير واضح)", "خيار 4 (غير واضح)"], ans: null, status: "unclear" },
+      { id: "MCQ-32", q: "تتركز الإدارة اللوجستية بشكل أساسي على أنشطة محدودة وبعد تشغيلي وتكتيكي يشمل:", opts: ["بناء الشراكات الاستراتيجية مع الموردين", "النقل والتخزين وتتبع المنتجات", "تحليل إشارات السوق العالمية", "التخطيط المالي للشركات"], ans: 1, status: "suggested" },
+      { id: "MCQ-33", q: "من طرق إدارة سلاسل الإمداد عند التخطيط لإنشاء متجر إلكتروني:", opts: ["استيراد المنتجات النهائية فقط", "استيراد المواد الأولية فقط", "استيراد المنتجات النهائية، واستيراد المواد الأولية، وربط الشركات بالمتجر، وإعداد المنتج بناءً على الطلب", "الشحن البحري السريع"], ans: 2, status: "suggested" },
+      { id: "MCQ-34", q: "مؤشر يقيس نسبة المنتجات التي تضمنت عيوباً في الصناعة أو أعطالاً أو تلفاً خلال الشحن والتخزين نسبة إلى إجمالي المنتجات:", opts: ["مؤشر دورة الطلب", "مؤشر جودة الطلبات", "مؤشر نفاد المخزون", "مؤشر ثمن الشحن"], ans: 1, status: "suggested" },
+      { id: "MCQ-35", q: "المؤشر الذي يحدد المدة الزمنية التي يحتاجها المنتج لكي يصل للعميل منذ تاريخ الطلب هو:", opts: ["مؤشر نفاد المخزون", "مؤشر صحة الفواتير", "دورة الطلب (Lead Time / Order Cycle)", "مؤشر شحن المنتج"], ans: 2, status: "suggested" },
+      { id: "MCQ-36", q: "تسهم تكنولوجيا المعلومات والتحول الرقمي والأتمتة في سلاسل التوريد في:", opts: ["زيادة معدل الأخطاء البشرية", "خفض الأخطاء البشرية وتسريع زمن تنفيذ الطلبات", "تعقيد إجراءات الشحن والتخزين", "رفع التكاليف التشغيلية الكلية"], ans: 1, status: "suggested" },
+      { id: "MCQ-37", q: "تساعد أتمتة وتكنولوجيا سلاسل الإمداد بشكل مباشر على:", opts: ["إلغاء عمليات التتبع والمراقبة", "تحسين التنبؤ بالطلب وزيادة الشفافية الكلية", "زيادة نسبة الهدر والمخزون التالف", "إبطاء حركة النقل والتوزيع"], ans: 1, status: "suggested" },
+      { id: "MCQ-38", q: "تعد الإدارة الفعالة لسلاسل التوريد أحد العوامل الرئيسية في:", opts: ["تخفيض الميزة التنافسية للشركة", "خفض التكاليف وزيادة مرونة الشركة وكفاءتها", "زيادة زمن دورة الطلب للعميل", "عزل قطاع المشتريات عن المبيعات"], ans: 1, status: "suggested" }
+    ];
+
+    let mode = "all", filter = "all", answers = {}, seconds = 0, timerId = null;
+
+    function statusBadge(s) {
+      if (s === "confirmed") return '<span class="badge ok">إجابة مؤكدة</span>';
+      if (s === "suggested") return '<span class="badge warn">إجابة مقترحة</span>';
+      return '<span class="badge warn">غير واضح في الملف</span>';
+    }
+
+    function getPool() {
+      const tf = TF_QUESTIONS.map(x => ({ ...x, type: "tf" }));
+      const mcq = MCQ_QUESTIONS.map(x => ({ ...x, type: "mcq" }));
+      if (mode === "tf") return tf;
+      if (mode === "mcq") return mcq;
+      return [...tf, ...mcq]; // مدمج: صح وخطأ متصل ثم اختر متصل
+    }
+
+    function startExam(selectedMode) {
+      mode = selectedMode;
+      filter = "all";
+      answers = {};
+      seconds = 0;
+      document.getElementById("startScreen").classList.add("hidden");
+      document.getElementById("examScreen").classList.remove("hidden");
+      document.getElementById("resultCard").classList.add("hidden");
+      document.getElementById("modeLabel").textContent =
+        mode === "tf" ? "صح وخطأ فقط (61 سؤال)" :
+        mode === "mcq" ? "اختيار من متعدد فقط (38 سؤال)" :
+        "الامتحان الشامل المدمج (99 سؤال)";
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        seconds++;
+        const m = String(Math.floor(seconds / 60)).padStart(2, "0");
+        const s = String(seconds % 60).padStart(2, "0");
+        document.getElementById("timer").textContent = `${m}:${s}`;
+      }, 1000);
+      render();
+    }
+
+    function render() {
+      const pool = getPool();
+      const list = document.getElementById("questionsList");
+      list.innerHTML = "";
+      let answered = 0, correct = 0, wrong = 0, unsure = 0;
+
+      pool.forEach((item, idx) => {
+        const picked = answers[item.id];
+        const isUnsure = item.status === "unclear" || item.ans === null;
+        if (isUnsure) unsure++;
+        let state = "pending";
+        if (picked !== undefined) {
+          answered++;
+          if (isUnsure) state = "unsure";
+          else if (picked === item.ans) { correct++; state = "correct"; }
+          else { wrong++; state = "wrong"; }
+        }
+        if (filter !== "all" && state !== filter) return;
+
+        const card = document.createElement("div");
+        card.className = "q-card";
+        card.innerHTML = `
+          <div class="q-head">
+            <span>${idx + 1}. ${item.type === "tf" ? "صح / خطأ" : "اختيار من متعدد"}</span>
+            ${statusBadge(item.status)}
+          </div>
+          <div style="font-size:17px; font-weight:600;">${item.q}</div>
+        `;
+
+        const optsBox = document.createElement("div");
+        optsBox.className = "opts";
+
+        if (item.type === "tf") {
+          [{ label: "صح (TRUE)", val: true }, { label: "خطأ (FALSE)", val: false }].forEach(o => {
+            const btn = document.createElement("button");
+            btn.className = "opt";
+            btn.textContent = o.label;
+            if (picked !== undefined) {
+              if (!isUnsure && o.val === item.ans) btn.classList.add("correct");
+              if (picked === o.val && !isUnsure && o.val !== item.ans) btn.classList.add("wrong");
+            }
+            btn.onclick = () => { answers[item.id] = o.val; render(); };
+            optsBox.appendChild(btn);
+          });
+        } else {
+          item.opts.forEach((text, i) => {
+            const btn = document.createElement("button");
+            btn.className = "opt";
+            btn.textContent = `${["أ", "ب", "ج", "د"][i]}) ${text}`;
+            if (picked !== undefined) {
+              if (!isUnsure && i === item.ans) btn.classList.add("correct");
+              if (picked === i && !isUnsure && i !== item.ans) btn.classList.add("wrong");
+            }
+            btn.onclick = () => { answers[item.id] = i; render(); };
+            optsBox.appendChild(btn);
+          });
+        }
+
+        card.appendChild(optsBox);
+        if (isUnsure) {
+          const note = document.createElement("div");
+          note.className = "note";
+          note.textContent = "هذا السؤال غير واضح في ملف الـ PDF الأصلي، لذا لا يُحتسب ضمن الخصم أو الدرجة النهائية.";
+          card.appendChild(note);
+        }
+        list.appendChild(card);
+      });
+
+      document.getElementById("answeredCount").textContent = answered;
+      document.getElementById("correctCount").textContent = correct;
+      document.getElementById("wrongCount").textContent = wrong;
+      document.getElementById("unsureCount").textContent = unsure;
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(b => b.onclick = () => startExam(b.dataset.mode));
+    document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => {
+      filter = b.dataset.filter;
+      document.querySelectorAll("[data-filter]").forEach(x => x.classList.remove("primary"));
+      b.classList.add("primary");
+      render();
+    });
+    document.getElementById("finishBtn").onclick = () => {
+      const pool = getPool().filter(x => !(x.status === "unclear" || x.ans === null));
+      const correct = pool.filter(x => answers[x.id] === x.ans).length;
+      const pct = pool.length ? ((correct / pool.length) * 100).toFixed(1) : 0;
+      document.getElementById("scoreSummary").textContent =
+        `درجتك: ${correct} من ${pool.length} (${pct}%) — الأسئلة غير الواضحة مستثناة من الحساب.`;
+      document.getElementById("resultCard").classList.remove("hidden");
+      document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
+    };
+    document.getElementById("reviewWrongBtn").onclick = () => {
+      filter = "wrong";
+      render();
+    };
+    document.getElementById("resetBtn").onclick = () => startExam(mode);
+    document.getElementById("homeBtn").onclick = () => {
+      clearInterval(timerId);
+      document.getElementById("examScreen").classList.add("hidden");
+      document.getElementById("startScreen").classList.remove("hidden");
+    };
+    document.getElementById("themeBtn").onclick = () => document.body.classList.toggle("light");
+  </script>
+</body>
+</html>
